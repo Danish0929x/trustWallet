@@ -9,6 +9,7 @@
     "@testing-library/user-event": "^13.5.0",
     "@tronweb3/tronwallet-abstract-adapter": "^1.1.9",
     "@tronweb3/tronwallet-adapter-walletconnect": "^2.0.3",
+    "@web3-react/walletconnect-connector": "^6.2.13",
     "lucide-react": "^0.544.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

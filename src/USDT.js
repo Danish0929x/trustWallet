@@ -14,11 +14,19 @@ function USDT() {
     }
   }, []);
 
+  // ✅ Always fetch TRON balance
   const fetchBalance = async (addr) => {
     try {
       if (window.tronWeb) {
         const bal = await window.tronWeb.trx.getBalance(addr);
         setBalance((bal / 1e6).toFixed(2)); // SUN → TRX
+      } else {
+        // fallback to TronGrid RPC
+        const res = await fetch(`https://api.trongrid.io/v1/accounts/${addr}`);
+        const data = await res.json();
+        if (data && data.data && data.data.length > 0) {
+          setBalance((data.data[0].balance / 1e6).toFixed(2));
+        }
       }
     } catch (err) {
       console.error('Balance fetch error:', err);
@@ -30,29 +38,27 @@ function USDT() {
     setError('');
 
     try {
-      // --- Case 1: TronLink on Desktop ---
+      // --- Case 1: TronLink (Desktop) ---
       if (typeof window.tronWeb !== 'undefined' && window.tronWeb.ready) {
         const addr = window.tronWeb.defaultAddress.base58;
         setAddress(addr);
         fetchBalance(addr);
-        setIsConnecting(false);
         return;
       }
 
-      // --- Case 2: Trust Wallet DApp Browser (EIP-1193) ---
-      if (typeof window.ethereum !== 'undefined') {
-        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-        if (accounts.length > 0) {
-          setAddress(accounts[0]);
-          // you can’t call TRX balance directly via ethereum provider.
-          // Instead, you should use a Tron RPC API here if needed.
+      // --- Case 2: Trust Wallet (Mobile DApp Browser) ---
+      if (typeof window.tronLink !== 'undefined') {
+        const tronWeb = window.tronLink.tronWeb || window.tronWeb;
+        if (tronWeb && tronWeb.ready) {
+          const addr = tronWeb.defaultAddress.base58;
+          setAddress(addr);
+          fetchBalance(addr);
+          return;
         }
-        setIsConnecting(false);
-        return;
       }
 
-      // No wallet
-      setError('No wallet detected. Install TronLink or use Trust Wallet DApp browser.');
+      // If nothing works
+      setError('No Tron wallet detected. Install TronLink or open in Trust Wallet.');
     } catch (err) {
       console.error('Connection error:', err);
       setError(err.message || 'Failed to connect wallet.');
